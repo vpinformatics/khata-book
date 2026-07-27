@@ -56,6 +56,7 @@ export async function createJobBillAction(
   logger.info({ ...ctx, action: 'createJobBillAction', duration: Date.now() - start, response: { billId: bill.id, billNo: bill.bill_no }, message: 'createJobBillAction — created' })
 
   revalidatePath(`/jobs/${jobId}`)
+  revalidatePath('/invoices')
   redirect(`/jobs/${jobId}`)
 }
 
@@ -75,4 +76,5 @@ export async function deleteJobBillAction(jobId: string, billId: string): Promis
   logger.info({ ...ctx, action: 'deleteJobBillAction', duration: Date.now() - start, message: 'deleteJobBillAction — deleted' })
 
   revalidatePath(`/jobs/${jobId}`)
+  revalidatePath('/invoices')
 }

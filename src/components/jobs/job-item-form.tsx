@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useEffect, useRef } from 'react'
+import { useActionState, useEffect, useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { AlertCircle, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -38,6 +38,7 @@ function SubmitButton() {
 export function JobItemForm({ jobId, existingUnits, action }: JobItemFormProps) {
   const [state, formAction] = useActionState(action, null)
   const formRef = useRef<HTMLFormElement>(null)
+  const [open, setOpen] = useState(false)
   const errors = state?.errors ?? {}
   const { quantity, setQuantity, rate, setRate, amount, setAmount, reset } = useItemAmount('1', '', '')
 
@@ -45,14 +46,23 @@ export function JobItemForm({ jobId, existingUnits, action }: JobItemFormProps) 
     if (state && !state.errors) {
       formRef.current?.reset()
       reset('1', '', '')
+      setOpen(false)
     }
   }, [state]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'gap-1.5')}>
+        <Plus className="h-3.5 w-3.5" /> Add Item
+      </button>
+    )
+  }
 
   return (
     <form ref={formRef} action={formAction} className="grid grid-cols-2 md:grid-cols-6 gap-3 items-start rounded-lg border p-3 bg-muted/20">
       <div className="col-span-2 space-y-1">
         <Label htmlFor={`item-${jobId}`} className="text-xs">Item</Label>
-        <Input id={`item-${jobId}`} name="item" placeholder="e.g. Pump seal replacement" className="h-8 text-sm" />
+        <Input id={`item-${jobId}`} name="item" placeholder="e.g. Pump seal replacement" className="h-8 text-sm" autoFocus />
         <FieldError errors={errors.item} />
       </div>
 
@@ -115,8 +125,11 @@ export function JobItemForm({ jobId, existingUnits, action }: JobItemFormProps) 
         <FieldError errors={errors.amount_paise} />
       </div>
 
-      <div className="col-span-2 md:col-span-6 pt-1">
+      <div className="col-span-2 md:col-span-6 flex items-center gap-2 pt-1">
         <SubmitButton />
+        <button type="button" onClick={() => setOpen(false)} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}>
+          Cancel
+        </button>
       </div>
     </form>
   )

@@ -5,8 +5,12 @@ import { getFinancialYearShortCode } from '@/lib/utils/financial-year'
 
 export interface JobWithParty extends Job {
   party_name: string
+  party_address: string | null
+  party_contact: string | null
   firm_name: string
   firm_priority: number
+  firm_address: string | null
+  firm_msme_reg_no: string | null
 }
 
 export async function getAllJobs(filters?: {
@@ -36,7 +40,9 @@ export async function getAllJobs(filters?: {
 
 export async function getJobById(id: string): Promise<JobWithParty | null> {
   const result = await query<JobWithParty>(
-    `SELECT j.*, p.name AS party_name, f.name AS firm_name, f.priority_sequence AS firm_priority
+    `SELECT j.*, p.name AS party_name, p.address AS party_address, p.contact AS party_contact,
+            f.name AS firm_name, f.priority_sequence AS firm_priority, f.address AS firm_address,
+            f.msme_reg_no AS firm_msme_reg_no
      FROM jobs j
      JOIN parties p ON j.party_id = p.id
      JOIN firms f ON j.firm_id = f.id

@@ -29,7 +29,7 @@ export function DeleteJobBillButton({ jobId, billId, billNo, redirectTo }: Delet
       onClick={handleDelete}
       disabled={isPending}
       title={`Delete ${billNo}`}
-      className="text-muted-foreground hover:text-destructive disabled:opacity-40 transition-colors"
+      className="text-destructive/70 hover:text-destructive disabled:opacity-40 transition-colors"
     >
       <Trash2 className="h-3.5 w-3.5" />
     </button>

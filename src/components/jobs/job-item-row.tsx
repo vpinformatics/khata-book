@@ -120,7 +120,7 @@ export function JobItemRow({ item, existingUnits, updateAction, onDelete }: JobI
             <button onClick={startEditing} title="Edit item" className="text-muted-foreground hover:text-foreground transition-colors">
               <Pencil className="h-3.5 w-3.5" />
             </button>
-            <button onClick={handleDelete} disabled={isDeleting} title="Delete item" className="text-muted-foreground hover:text-destructive disabled:opacity-40 transition-colors">
+            <button onClick={handleDelete} disabled={isDeleting} title="Delete item" className="text-destructive/70 hover:text-destructive disabled:opacity-40 transition-colors">
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           </>

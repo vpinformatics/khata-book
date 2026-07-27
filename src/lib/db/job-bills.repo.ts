@@ -3,10 +3,41 @@ import { JobBill, JobBillType } from '@/types'
 import { PoolClient } from 'pg'
 import { getFinancialYearShortCode } from '@/lib/utils/financial-year'
 
+export interface JobBillWithDetails extends JobBill {
+  job_no: string
+  party_name: string
+  firm_name: string
+  firm_priority: number
+}
+
 export async function getBillsByJob(jobId: string): Promise<JobBill[]> {
   const result = await query<JobBill>(
     'SELECT * FROM job_bills WHERE job_id = $1 AND is_deleted = false ORDER BY date DESC, created_at DESC',
     [jobId]
+  )
+  return result.rows
+}
+
+export async function getAllJobBillsWithDetails(filters?: {
+  firmId?: string
+  billType?: JobBillType
+}): Promise<JobBillWithDetails[]> {
+  const conditions = ['jb.is_deleted = false']
+  const values: unknown[] = []
+  let idx = 1
+
+  if (filters?.firmId) { conditions.push(`jb.firm_id = $${idx++}`); values.push(filters.firmId) }
+  if (filters?.billType) { conditions.push(`jb.bill_type = $${idx++}`); values.push(filters.billType) }
+
+  const result = await query<JobBillWithDetails>(
+    `SELECT jb.*, j.job_no, p.name AS party_name, f.name AS firm_name, f.priority_sequence AS firm_priority
+     FROM job_bills jb
+     JOIN jobs j ON jb.job_id = j.id
+     JOIN parties p ON j.party_id = p.id
+     JOIN firms f ON jb.firm_id = f.id
+     WHERE ${conditions.join(' AND ')}
+     ORDER BY jb.date DESC, jb.created_at DESC`,
+    values
   )
   return result.rows
 }

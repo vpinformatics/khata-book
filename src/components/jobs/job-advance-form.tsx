@@ -1,8 +1,8 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState, useEffect, useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,21 +30,29 @@ export function JobAdvanceForm({ jobId, firmId, partyId }: JobAdvanceFormProps) 
   const boundAction = createJobAdvanceAction.bind(null, jobId, firmId, partyId)
   const [state, formAction] = useActionState(boundAction, null)
   const [open, setOpen] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
   const today = new Date().toISOString().slice(0, 10)
+
+  useEffect(() => {
+    if (state && !state.errors) {
+      formRef.current?.reset()
+      setOpen(false)
+    }
+  }, [state])
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-sm text-primary hover:underline">
-        + Record advance payment
+      <button type="button" onClick={() => setOpen(true)} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'gap-1.5')}>
+        <Plus className="h-3.5 w-3.5" /> Record Advance
       </button>
     )
   }
 
   return (
-    <form action={formAction} className="flex flex-wrap items-end gap-3 rounded-lg border p-3 bg-muted/20">
+    <form ref={formRef} action={formAction} className="flex flex-wrap items-end gap-3 rounded-lg border p-3 bg-muted/20">
       <div className="space-y-1">
         <Label htmlFor={`advance-amount-${jobId}`} className="text-xs">Amount (₹)</Label>
-        <Input id={`advance-amount-${jobId}`} name="amount_rupees" type="number" step="0.01" min="0.01" className="h-8 w-32 text-sm font-amount" />
+        <Input id={`advance-amount-${jobId}`} name="amount_rupees" type="number" step="0.01" min="0.01" autoFocus className="h-8 w-32 text-sm font-amount" />
       </div>
       <div className="space-y-1">
         <Label htmlFor={`advance-date-${jobId}`} className="text-xs">Date</Label>
@@ -69,6 +77,9 @@ export function JobAdvanceForm({ jobId, firmId, partyId }: JobAdvanceFormProps) 
         <Input id={`advance-comments-${jobId}`} name="comments" className="h-8 text-sm" />
       </div>
       <SubmitButton />
+      <button type="button" onClick={() => setOpen(false)} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}>
+        Cancel
+      </button>
       {state?.errors && (
         <span className="flex items-center gap-1 text-xs text-destructive">
           <AlertCircle className="h-3.5 w-3.5" /> Could not save. Check the amount.

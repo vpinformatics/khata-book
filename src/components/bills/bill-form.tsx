@@ -1,9 +1,9 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState, useState, type ComponentType, type ReactNode } from 'react'
 import { useFormStatus } from 'react-dom'
 import Link from 'next/link'
-import { AlertCircle, Plus, Trash2 } from 'lucide-react'
+import { AlertCircle, FileText, Plus, Receipt, ScrollText, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -82,6 +82,26 @@ function FieldError({ errors }: { errors?: string[] }) {
   )
 }
 
+function SectionCard({
+  icon: Icon,
+  title,
+  children,
+}: {
+  icon: ComponentType<{ className?: string }>
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <div className="rounded-xl border bg-card shadow-sm">
+      <div className="flex items-center gap-2 border-b bg-muted/30 px-4 py-2.5 rounded-t-xl">
+        <Icon className="h-4 w-4 text-muted-foreground" />
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>
+      </div>
+      <div className="p-4 space-y-4">{children}</div>
+    </div>
+  )
+}
+
 export function BillForm({ bill, firms, parties, taxRates, defaultFirmId, action }: BillFormProps) {
   const [state, formAction] = useActionState(action, null)
   const errors = state?.errors ?? {}
@@ -134,90 +154,99 @@ export function BillForm({ bill, firms, parties, taxRates, defaultFirmId, action
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-4">
-        {/* Firm — locked once the bill exists */}
-        <div className="space-y-1.5">
-          <Label htmlFor="firm_id">Firm <span className="text-destructive">*</span></Label>
-          {bill ? (
-            <p className="text-sm py-1.5">#{bill.firm_priority} — {bill.firm_name}</p>
-          ) : (
-            <>
-              <select id="firm_id" name="firm_id" defaultValue={selectedFirmId} className={selectClass(!!errors.firm_id)}>
-                {firms.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    #{f.priority_sequence} — {f.name}{f.status === 'inactive' ? ' (inactive)' : ''}
-                  </option>
-                ))}
-              </select>
-              <FieldError errors={errors.firm_id} />
-            </>
-          )}
+      <SectionCard icon={Receipt} title="Bill Details">
+        <div className="grid grid-cols-2 gap-4">
+          {/* Firm — locked once the bill exists */}
+          <div className="space-y-1.5">
+            <Label htmlFor="firm_id">Firm <span className="text-destructive">*</span></Label>
+            {bill ? (
+              <p className="text-sm py-1.5">#{bill.firm_priority} — {bill.firm_name}</p>
+            ) : (
+              <>
+                <select id="firm_id" name="firm_id" defaultValue={selectedFirmId} className={selectClass(!!errors.firm_id)}>
+                  {firms.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      #{f.priority_sequence} — {f.name}{f.status === 'inactive' ? ' (inactive)' : ''}
+                    </option>
+                  ))}
+                </select>
+                <FieldError errors={errors.firm_id} />
+              </>
+            )}
+          </div>
+
+          {/* Party — locked once the bill exists */}
+          <div className="space-y-1.5">
+            <Label htmlFor="party_id">Party <span className="text-destructive">*</span></Label>
+            {bill ? (
+              <p className="text-sm py-1.5">{bill.party_name}</p>
+            ) : (
+              <>
+                <select id="party_id" name="party_id" defaultValue="" className={selectClass(!!errors.party_id)}>
+                  <option value="" disabled>— Select party —</option>
+                  {parties.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+                <FieldError errors={errors.party_id} />
+              </>
+            )}
+          </div>
         </div>
 
-        {/* Party — locked once the bill exists */}
-        <div className="space-y-1.5">
-          <Label htmlFor="party_id">Party <span className="text-destructive">*</span></Label>
-          {bill ? (
-            <p className="text-sm py-1.5">{bill.party_name}</p>
-          ) : (
-            <>
-              <select id="party_id" name="party_id" defaultValue="" className={selectClass(!!errors.party_id)}>
-                <option value="" disabled>— Select party —</option>
-                {parties.map((p) => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
-              <FieldError errors={errors.party_id} />
-            </>
-          )}
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="vendor_bill_no">Vendor Bill No</Label>
+            <Input id="vendor_bill_no" name="vendor_bill_no" defaultValue={bill?.vendor_bill_no ?? ''} placeholder="Supplier's own reference" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="date" className={cn(errors.date && 'text-destructive')}>
+              Bill Date <span className="text-destructive">*</span>
+            </Label>
+            <Input id="date" name="date" type="date" defaultValue={defaultDate} className={cn(errors.date && errorInputClass)} />
+            <FieldError errors={errors.date} />
+          </div>
         </div>
-      </div>
 
-      <div className="grid grid-cols-2 gap-4">
+        {/* Tax Type — segmented control */}
         <div className="space-y-1.5">
-          <Label htmlFor="vendor_bill_no">Vendor Bill No</Label>
-          <Input id="vendor_bill_no" name="vendor_bill_no" defaultValue={bill?.vendor_bill_no ?? ''} placeholder="Supplier's own reference" />
+          <Label className={cn(errors.tax_type && 'text-destructive')}>Tax Type <span className="text-destructive">*</span></Label>
+          <div className="inline-flex rounded-lg border bg-muted/30 p-1 gap-1">
+            {([
+              ['none', 'None'],
+              ['CGST_SGST', 'CGST + SGST'],
+              ['IGST', 'IGST'],
+            ] as const).map(([value, label]) => (
+              <label
+                key={value}
+                className={cn(
+                  'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm cursor-pointer transition-colors',
+                  taxType === value
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                )}
+              >
+                <input
+                  type="radio"
+                  name="tax_type"
+                  value={value}
+                  checked={taxType === value}
+                  onChange={() => setTaxType(value)}
+                  className="sr-only"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          <FieldError errors={errors.tax_type} />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="date" className={cn(errors.date && 'text-destructive')}>
-            Bill Date <span className="text-destructive">*</span>
-          </Label>
-          <Input id="date" name="date" type="date" defaultValue={defaultDate} className={cn(errors.date && errorInputClass)} />
-          <FieldError errors={errors.date} />
-        </div>
-      </div>
-
-      {/* Tax Type */}
-      <div className="space-y-1.5">
-        <Label className={cn(errors.tax_type && 'text-destructive')}>Tax Type <span className="text-destructive">*</span></Label>
-        <div className="flex gap-4">
-          {([
-            ['none', 'None'],
-            ['CGST_SGST', 'CGST + SGST (intra-state)'],
-            ['IGST', 'IGST (inter-state)'],
-          ] as const).map(([value, label]) => (
-            <label key={value} className="flex items-center gap-2 cursor-pointer text-sm">
-              <input
-                type="radio"
-                name="tax_type"
-                value={value}
-                checked={taxType === value}
-                onChange={() => setTaxType(value)}
-                className="h-4 w-4 accent-primary"
-              />
-              {label}
-            </label>
-          ))}
-        </div>
-        <FieldError errors={errors.tax_type} />
-      </div>
+      </SectionCard>
 
       {/* Line Items */}
-      <div className="space-y-2">
-        <Label>Line Items <span className="text-destructive">*</span></Label>
+      <SectionCard icon={ScrollText} title="Line Items">
         <div className="rounded-lg border overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="bg-muted/40 border-b">
+            <thead className="bg-muted/50 border-b">
               <tr>
                 <th className="text-left px-2 py-2 font-medium text-muted-foreground">Description</th>
                 <th className="text-right px-2 py-2 font-medium text-muted-foreground w-[90px]">Qty</th>
@@ -229,7 +258,7 @@ export function BillForm({ bill, firms, parties, taxRates, defaultFirmId, action
             </thead>
             <tbody className="divide-y">
               {rows.map((row, i) => (
-                <tr key={i}>
+                <tr key={i} className="group hover:bg-muted/20 transition-colors">
                   <td className="px-2 py-1.5">
                     <Input
                       name="li_description"
@@ -271,11 +300,17 @@ export function BillForm({ bill, firms, parties, taxRates, defaultFirmId, action
                       {taxOptions.map((o) => <option key={o} value={o} />)}
                     </datalist>
                   </td>
-                  <td className="px-2 py-1.5 text-right font-amount">
+                  <td className="px-2 py-1.5 text-right font-amount font-medium">
                     {paisaToRupees(computed[i].amount + (taxType === 'none' ? 0 : computed[i].tax))}
                   </td>
                   <td className="px-2 py-1.5 text-center">
-                    <button type="button" onClick={() => removeRow(i)} disabled={rows.length === 1} className="text-muted-foreground hover:text-destructive disabled:opacity-30 transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => removeRow(i)}
+                      disabled={rows.length === 1}
+                      title="Remove line"
+                      className="text-destructive/70 hover:text-destructive disabled:opacity-30 transition-colors"
+                    >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </td>
@@ -288,21 +323,26 @@ export function BillForm({ bill, firms, parties, taxRates, defaultFirmId, action
           <Plus className="h-3.5 w-3.5" /> Add Line
         </button>
         <FieldError errors={errors.line_items} />
-      </div>
 
-      {/* Totals */}
-      <div className="rounded-lg border bg-muted/20 p-3 max-w-xs ml-auto space-y-1 text-sm">
-        <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="font-amount">{paisaToRupees(subtotal)}</span></div>
-        <div className="flex justify-between"><span className="text-muted-foreground">Tax</span><span className="font-amount">{paisaToRupees(totalTax)}</span></div>
-        <div className="flex justify-between font-semibold pt-1 border-t"><span>Total</span><span className="font-amount">{paisaToRupees(total)}</span></div>
-      </div>
+        {/* Totals */}
+        <div className="rounded-lg border-2 border-primary/10 bg-muted/20 p-4 max-w-xs ml-auto space-y-1.5 text-sm">
+          <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="font-amount">{paisaToRupees(subtotal)}</span></div>
+          <div className="flex justify-between"><span className="text-muted-foreground">Tax</span><span className="font-amount">{paisaToRupees(totalTax)}</span></div>
+          <div className="flex justify-between items-baseline font-semibold pt-2 border-t">
+            <span>Total</span>
+            <span className="font-amount text-lg">{paisaToRupees(total)}</span>
+          </div>
+        </div>
+      </SectionCard>
 
       {/* Attachment URL */}
-      <div className="space-y-1.5">
-        <Label htmlFor="attachment_url">Attachment URL</Label>
-        <Input id="attachment_url" name="attachment_url" defaultValue={bill?.attachment_url ?? ''} placeholder="Path/URL to scanned bill, if stored" />
-        <p className="text-xs text-muted-foreground">Stored on the local filesystem — paste the file path or URL once uploaded elsewhere.</p>
-      </div>
+      <SectionCard icon={FileText} title="Attachment">
+        <div className="space-y-1.5">
+          <Label htmlFor="attachment_url">Attachment URL</Label>
+          <Input id="attachment_url" name="attachment_url" defaultValue={bill?.attachment_url ?? ''} placeholder="Path/URL to scanned bill, if stored" />
+          <p className="text-xs text-muted-foreground">Stored on the local filesystem — paste the file path or URL once uploaded elsewhere.</p>
+        </div>
+      </SectionCard>
 
       <div className="flex items-center gap-3 pt-2">
         <SubmitButton label={bill ? 'Save Changes' : 'Create Bill'} />
