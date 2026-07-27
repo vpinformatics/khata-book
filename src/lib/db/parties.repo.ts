@@ -1,11 +1,8 @@
 import { query } from './query'
 import { Party } from '@/types'
 
-export async function getPartiesByFirm(firmId: string): Promise<Party[]> {
-  const result = await query<Party>(
-    'SELECT * FROM parties WHERE firm_id = $1 ORDER BY name ASC',
-    [firmId]
-  )
+export async function getAllParties(): Promise<Party[]> {
+  const result = await query<Party>('SELECT * FROM parties ORDER BY name ASC')
   return result.rows
 }
 
@@ -19,35 +16,29 @@ export async function createParty(
 ): Promise<Party> {
   const result = await query<Party>(
     `INSERT INTO parties
-       (firm_id, name, contact, opening_balance_paise, created_by, updated_by)
-     VALUES ($1, $2, $3, $4, $5, $5)
+       (name, contact, address, created_by, updated_by)
+     VALUES ($1, $2, $3, $4, $4)
      RETURNING *`,
-    [
-      data.firm_id,
-      data.name,
-      data.contact,
-      data.opening_balance_paise,
-      data.created_by,
-    ]
+    [data.name, data.contact, data.address, data.created_by]
   )
   return result.rows[0]
 }
 
 export async function updateParty(
   id: string,
-  data: Partial<Pick<Party, 'name' | 'contact' | 'opening_balance_paise'>>,
+  data: Partial<Pick<Party, 'name' | 'contact' | 'address'>>,
   updatedBy: string
 ): Promise<Party | null> {
   const result = await query<Party>(
     `UPDATE parties
      SET name = COALESCE($1, name),
          contact = COALESCE($2, contact),
-         opening_balance_paise = COALESCE($3, opening_balance_paise),
+         address = COALESCE($3, address),
          updated_by = $4,
          updated_at = NOW()
      WHERE id = $5
      RETURNING *`,
-    [data.name, data.contact, data.opening_balance_paise, updatedBy, id]
+    [data.name, data.contact, data.address, updatedBy, id]
   )
   return result.rows[0] ?? null
 }

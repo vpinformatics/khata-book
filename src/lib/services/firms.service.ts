@@ -1,5 +1,7 @@
-import { getAllFirms, getActiveFirm, getFirmById } from '@/lib/db/firms.repo'
+import { getAllFirms, getActiveFirm, getFirmById, resetStaleFirmTurnovers } from '@/lib/db/firms.repo'
+import { logAudit } from '@/lib/db/audit.repo'
 import { Firm } from '@/types'
+import { getCurrentFinancialYear } from '@/lib/utils/financial-year'
 export { getCurrentFinancialYear } from '@/lib/utils/financial-year'
 
 export interface FirmWithThresholdStatus extends Firm {
@@ -8,7 +10,24 @@ export interface FirmWithThresholdStatus extends Firm {
   is_at_threshold: boolean    // >= 100%
 }
 
+// Rolls over any firm still tagged with a prior financial year — self-healing,
+// no external scheduler required. See resetStaleFirmTurnovers in firms.repo.ts.
+export async function ensureFreshTurnover(): Promise<void> {
+  const currentFY = getCurrentFinancialYear()
+  const resetFirms = await resetStaleFirmTurnovers(currentFY)
+  for (const firm of resetFirms) {
+    await logAudit({
+      entity_name: 'firms',
+      entity_id: firm.id,
+      action: 'update',
+      new_value: { financial_year_turnover_paise: 0, turnover_financial_year: currentFY, reason: 'financial_year_rollover' },
+      user_id: 'system',
+    })
+  }
+}
+
 export async function getFirmsWithStatus(): Promise<FirmWithThresholdStatus[]> {
+  await ensureFreshTurnover()
   const firms = await getAllFirms()
   return firms.map((firm) => {
     const percent = (firm.financial_year_turnover_paise / firm.threshold_paise) * 100
@@ -30,6 +49,7 @@ export async function resolveTargetFirm(
     return firm
   }
 
+  await ensureFreshTurnover()
   const active = await getActiveFirm()
   if (!active) {
     throw new Error(

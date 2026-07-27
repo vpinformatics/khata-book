@@ -47,7 +47,7 @@ export default async function DashboardPage() {
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{paisaToRupees(totalTurnoverPaise)}</p>
+              <p className="text-2xl font-bold font-amount">{paisaToRupees(totalTurnoverPaise)}</p>
               <p className="text-xs text-muted-foreground mt-1">This financial year</p>
             </CardContent>
           </Card>
@@ -128,7 +128,7 @@ export default async function DashboardPage() {
                       />
                     </div>
 
-                    <div className="flex justify-between mt-1.5 text-xs text-muted-foreground">
+                    <div className="flex justify-between mt-1.5 text-xs text-muted-foreground font-amount">
                       <span>{paisaToRupees(firm.financial_year_turnover_paise)}</span>
                       <span>of {paisaToRupees(firm.threshold_paise)}</span>
                     </div>

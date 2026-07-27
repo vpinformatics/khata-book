@@ -10,6 +10,8 @@ import {
   Calendar,
   BarChart3,
   Building2,
+  ScrollText,
+  Wrench,
 } from 'lucide-react'
 import {
   Sidebar,
@@ -28,10 +30,12 @@ const navItems = [
   { label: 'Dashboard', href: '/', icon: LayoutDashboard },
   { label: 'Parties', href: '/parties', icon: Users },
   { label: 'Day Book', href: '/vouchers', icon: BookOpen },
+  { label: 'Jobs', href: '/jobs', icon: Wrench },
   { label: 'Bills', href: '/bills', icon: FileText },
   { label: 'Installments', href: '/installments', icon: Calendar },
   { label: 'Reports', href: '/reports', icon: BarChart3 },
   { label: 'Firms', href: '/firms', icon: Building2 },
+  { label: 'Logs', href: '/admin/logs', icon: ScrollText },
 ]
 
 export function AppSidebar() {
